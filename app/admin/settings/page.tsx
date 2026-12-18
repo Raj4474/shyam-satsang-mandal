@@ -117,10 +117,13 @@ export default function WebsiteSettingsPage() {
     e.preventDefault();
     setSaving(true);
     try {
+      const payload = { ...settings };
+      delete payload.whatsappRecentLogs;
+      delete payload.whatsappLastEntry;
       const res = await fetch('/api/settings', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(settings),
+        body: JSON.stringify(payload),
       });
 
       if (res.ok) {
@@ -802,6 +805,35 @@ export default function WebsiteSettingsPage() {
                 </div>
               )}
             </div>
+
+            {/* Recent WhatsApp Logs */}
+            {(() => {
+              let logs: Array<{ at?: string; from?: string; title?: string; status?: string; summary?: string }> = [];
+              try {
+                if (settings.whatsappRecentLogs) logs = JSON.parse(settings.whatsappRecentLogs);
+              } catch {
+                logs = [];
+              }
+              if (!Array.isArray(logs) || logs.length === 0) return null;
+              return (
+                <div className="bg-white p-4 rounded-2xl border border-saffron-500/20 space-y-2">
+                  <h3 className="font-bold text-maroon-950 text-sm">તાજેતરના WhatsApp મેસેજ લોગ</h3>
+                  <div className="divide-y divide-sand-200 max-h-56 overflow-y-auto">
+                    {logs.map((log, i) => (
+                      <div key={i} className="py-2 text-xs space-y-0.5">
+                        <div className="flex items-center justify-between font-bold text-ink-900">
+                          <span>{log.title || 'રચના'} ({log.from || 'WhatsApp'})</span>
+                          <span className={log.status === 'PUBLISHED' ? 'text-emerald-700' : 'text-amber-700'}>
+                            {log.status}
+                          </span>
+                        </div>
+                        {log.summary && <p className="text-ink-600">{log.summary}</p>}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })()}
           </div>
         )}
 

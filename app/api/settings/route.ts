@@ -3,12 +3,27 @@ import { db } from '@/lib/db';
 import { verifyAdminRequest } from '@/lib/auth';
 import { revalidatePath } from 'next/cache';
 
-export async function GET() {
+const PRIVATE_SETTING_KEYS = new Set([
+  'dadaPin',
+  'dadaMagicToken',
+  'geminiApiKey',
+  'whatsappAccessToken',
+  'whatsappVerifyToken',
+  'whatsappAllowedNumbers',
+  'whatsappPhoneNumberId',
+  'whatsappLastEntry',
+  'whatsappRecentLogs',
+]);
+
+export async function GET(request: Request) {
   try {
+    const isAdmin = await verifyAdminRequest(request);
     const settings = await db.siteSetting.findMany();
     const settingsObj: Record<string, string> = {};
     settings.forEach((s) => {
-      settingsObj[s.key] = s.value;
+      if (isAdmin || !PRIVATE_SETTING_KEYS.has(s.key)) {
+        settingsObj[s.key] = s.value;
+      }
     });
     return NextResponse.json(settingsObj);
   } catch (error: any) {

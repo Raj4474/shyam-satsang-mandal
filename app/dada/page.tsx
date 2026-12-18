@@ -115,10 +115,12 @@ export default function DadaStudioPage() {
   const [authError, setAuthError] = useState<string | null>(null);
   const [authLoading, setAuthLoading] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<DadaTab>('speak');
+  const [activeTab, setActiveTab] = useState<DadaTab>('assistant');
   const [kind, setKind] = useState<ContentKind>('bhajan');
   const [title, setTitle] = useState('');
   const [lyrics, setLyrics] = useState('');
+  const titleRef = useRef('');
+  const lyricsRef = useRef('');
   const [authorId, setAuthorId] = useState('');
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [coverImage, setCoverImage] = useState<string | null>(null);
@@ -171,6 +173,14 @@ export default function DadaStudioPage() {
     title: string;
   } | null>(null);
   const assistantRecRef = useRef<any>(null);
+
+  useEffect(() => {
+    titleRef.current = title;
+  }, [title]);
+
+  useEffect(() => {
+    lyricsRef.current = lyrics;
+  }, [lyrics]);
 
   // Load auth + magic key check
   useEffect(() => {
@@ -366,20 +376,23 @@ export default function DadaStudioPage() {
 
       if (finalChunk.trim()) {
         const { command, cleaned } = extractVoiceCommand(finalChunk);
-        setLyrics((prev) => {
-          const updated = [prev.trim(), cleaned].filter(Boolean).join('\n');
-          if (!title.trim() && updated) {
-            const firstLine = updated.split(/\r?\n/)[0]?.slice(0, 65) || '';
-            if (firstLine) setTitle(firstLine);
+        const updatedLyrics = [lyricsRef.current.trim(), cleaned].filter(Boolean).join('\n');
+        lyricsRef.current = updatedLyrics;
+        setLyrics(updatedLyrics);
+
+        let resolvedTitle = titleRef.current.trim();
+        if (!resolvedTitle && updatedLyrics) {
+          resolvedTitle = updatedLyrics.split(/\r?\n/)[0]?.slice(0, 65) || '';
+          if (resolvedTitle) {
+            titleRef.current = resolvedTitle;
+            setTitle(resolvedTitle);
           }
-          if (command) {
-            stopListening();
-            setTimeout(() => {
-              handleSaveOrPublish(command, title.trim() || updated.split(/\r?\n/)[0]?.slice(0, 65), updated);
-            }, 150);
-          }
-          return updated;
-        });
+        }
+
+        if (command) {
+          stopListening();
+          handleSaveOrPublish(command, resolvedTitle, updatedLyrics);
+        }
       }
     };
 
