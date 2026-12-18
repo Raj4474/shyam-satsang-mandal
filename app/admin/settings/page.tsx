@@ -1,14 +1,18 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Settings, Save, Check, Home, Info, Layout, Phone, Palette, RefreshCw } from 'lucide-react';
+import { Settings, Save, Check, Home, Info, Layout, Phone, Palette, RefreshCw, Mic, MessageSquare, Copy, Send } from 'lucide-react';
 import { ColorPickerPalette } from '@/components/admin/ColorPickerPalette';
 
 export default function WebsiteSettingsPage() {
-  const [activeTab, setActiveTab] = useState<'home' | 'about' | 'pages' | 'contact' | 'colors'>('home');
+  const [activeTab, setActiveTab] = useState<'home' | 'about' | 'pages' | 'contact' | 'colors' | 'dada'>('home');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [magicLink, setMagicLink] = useState('');
+  const [simText, setSimText] = useState('વૈષ્ણવ જન તો તેને રે કહીએ, જે પીડ પરાઈ જાણે રે\nસેવ કરો');
+  const [simReply, setSimReply] = useState('');
+  const [simRunning, setSimRunning] = useState(false);
 
   const [settings, setSettings] = useState<Record<string, string>>({
     // Home / Mukhya Prusht
@@ -50,6 +54,15 @@ export default function WebsiteSettingsPage() {
     defaultBhajanTextColor: '#7f1d1d',
     defaultDhunTextColor: '#d97706',
     defaultBiographyTextColor: '#1f2937',
+
+    // Dada Mode & WhatsApp Bot
+    dadaPin: '1008',
+    geminiApiKey: '',
+    whatsappDefaultStatus: 'DRAFT',
+    whatsappAllowedNumbers: '',
+    whatsappVerifyToken: 'shyam-satsang-whatsapp',
+    whatsappAccessToken: '',
+    whatsappPhoneNumberId: '',
   });
 
   useEffect(() => {
@@ -62,7 +75,39 @@ export default function WebsiteSettingsPage() {
       })
       .catch((err) => console.error('Error fetching settings:', err))
       .finally(() => setLoading(false));
+
+    fetch('/api/dada/auth')
+      .then((res) => res.json())
+      .then((data) => {
+        if (data?.magicToken && typeof window !== 'undefined') {
+          setMagicLink(`${window.location.origin}/dada?key=${data.magicToken}`);
+        }
+      })
+      .catch(() => {});
   }, []);
+
+  const handleRunWhatsAppSim = async () => {
+    if (!simText.trim()) return;
+    setSimRunning(true);
+    setSimReply('');
+    try {
+      const res = await fetch('/api/webhooks/whatsapp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          simulate: true,
+          from: 'દાદા ટેસ્ટ (Admin)',
+          text: simText,
+        }),
+      });
+      const data = await res.json();
+      setSimReply(data.replyText || data.error || 'Done');
+    } catch {
+      setSimReply('સિમ્યુલેટર કનેક્શન ભૂલ');
+    } finally {
+      setSimRunning(false);
+    }
+  };
 
   const handleChange = (key: string, value: string) => {
     setSettings((prev) => ({ ...prev, [key]: value }));
@@ -193,6 +238,19 @@ export default function WebsiteSettingsPage() {
         >
           <Palette className="w-4 h-4 text-saffron-500" />
           <span>૫. કલર પેલેટ અને ટેક્સ્ટ કલર</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('dada')}
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm whitespace-nowrap flex-shrink-0 transition ${
+            activeTab === 'dada'
+              ? 'bg-maroon-950 text-gold-400 shadow-sm'
+              : 'bg-cream-100 text-maroon-950 hover:bg-gold-500/20'
+          }`}
+        >
+          <Mic className="w-4 h-4 text-saffron-500" />
+          <span>૬. દાદા મોડ અને WhatsApp</span>
         </button>
       </div>
 
@@ -565,6 +623,184 @@ export default function WebsiteSettingsPage() {
                 onChange={(col) => handleChange('defaultBiographyTextColor', col)}
                 sampleText="શામજીબાપાનું દિવ્ય બાલ્યાવસ્થા અને પવિત્ર સાધના કાળ"
               />
+            </div>
+          </div>
+        )}
+
+        {/* Tab 6: Dada Mode & WhatsApp Bot */}
+        {activeTab === 'dada' && (
+          <div className="space-y-6">
+            <h2 className="text-xl font-bold text-maroon-950 border-b border-saffron-500/20 pb-3 flex items-center gap-2">
+              <Mic className="w-5 h-5 text-saffron-600" />
+              <span>દાદા સ્ટુડિયો (/dada) અને WhatsApp બોટ સેટિંગ્સ</span>
+            </h2>
+
+            {/* Magic Link & 4-Digit PIN */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-white p-4 rounded-2xl border border-saffron-500/20">
+              <div>
+                <label className="block font-bold text-maroon-950 text-sm mb-2">
+                  દાદા ૪-અંકનો પિન (Dada 4-Digit PIN)
+                </label>
+                <input
+                  type="text"
+                  maxLength={6}
+                  value={settings.dadaPin || '1008'}
+                  onChange={(e) => handleChange('dadaPin', e.target.value)}
+                  className="w-full p-3 rounded-xl border border-saffron-500/30 bg-sand-50 text-base font-bold tracking-widest"
+                />
+                <p className="text-xs text-maroon-800/60 mt-1">ડિફોલ્ટ: 1008</p>
+              </div>
+
+              <div>
+                <label className="block font-bold text-maroon-950 text-sm mb-2">
+                  દાદા માટે વન-ટેપ મેજિક લિંક (Auto-Login Link)
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    readOnly
+                    value={magicLink || '/dada'}
+                    className="w-full p-3 rounded-xl border border-saffron-500/30 bg-sand-50 text-xs"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (magicLink) navigator.clipboard?.writeText(magicLink);
+                    }}
+                    className="px-3 rounded-xl bg-saffron-600 text-white font-bold text-xs flex items-center gap-1 flex-shrink-0"
+                  >
+                    <Copy className="w-4 h-4" />
+                    <span>કોપી</span>
+                  </button>
+                </div>
+                <p className="text-xs text-maroon-800/60 mt-1">
+                  દાદાના ફોનમાં આ લિંક ખોલીને &ldquo;Add to Home Screen&rdquo; કરી દો.
+                </p>
+              </div>
+            </div>
+
+            {/* Optional Gemini AI Key */}
+            <div className="bg-white p-4 rounded-2xl border border-saffron-500/20 space-y-2">
+              <label className="block font-bold text-maroon-950 text-sm">
+                Gemini API Key (વૈકલ્પિક - ચોપડીના ફોટો OCR અને ઓડિયો ટ્રાન્સક્રિપ્શન માટે)
+              </label>
+              <input
+                type="password"
+                value={settings.geminiApiKey || ''}
+                onChange={(e) => handleChange('geminiApiKey', e.target.value)}
+                placeholder="AIza... (ખાલી રાખો તો પણ બોલીને લખવાનું અને સેવ/પબ્લિશ ચાલશે)"
+                className="w-full p-3 rounded-xl border border-saffron-500/30 bg-sand-50 text-sm"
+              />
+            </div>
+
+            {/* WhatsApp Webhook Config */}
+            <div className="bg-white p-4 rounded-2xl border border-saffron-500/20 space-y-4">
+              <div className="flex items-center gap-2 font-bold text-maroon-950">
+                <MessageSquare className="w-5 h-5 text-emerald-600" />
+                <span>WhatsApp-to-Website Bot સેટિંગ્સ</span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block font-bold text-maroon-950 text-xs mb-1.5">
+                    ડિફોલ્ટ સ્ટેટસ (જ્યારે &ldquo;save&rdquo; કે &ldquo;publish&rdquo; ન લખ્યું હોય)
+                  </label>
+                  <select
+                    value={settings.whatsappDefaultStatus || 'DRAFT'}
+                    onChange={(e) => handleChange('whatsappDefaultStatus', e.target.value)}
+                    className="w-full p-3 rounded-xl border border-saffron-500/30 bg-sand-50 text-sm font-bold"
+                  >
+                    <option value="DRAFT">ડ્રાફ્ટ (Family Review પહેલાં)</option>
+                    <option value="PUBLISHED">સીધું પ્રકાશિત (Publish Directly)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-maroon-950 text-xs mb-1.5">
+                    મંજૂર WhatsApp નંબરો (Comma-separated, દા.ત. 919876543210)
+                  </label>
+                  <input
+                    type="text"
+                    value={settings.whatsappAllowedNumbers || ''}
+                    onChange={(e) => handleChange('whatsappAllowedNumbers', e.target.value)}
+                    placeholder="9198..., 9197..."
+                    className="w-full p-3 rounded-xl border border-saffron-500/30 bg-sand-50 text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-maroon-950 text-xs mb-1.5">
+                    Meta Verify Token
+                  </label>
+                  <input
+                    type="text"
+                    value={settings.whatsappVerifyToken || ''}
+                    onChange={(e) => handleChange('whatsappVerifyToken', e.target.value)}
+                    className="w-full p-3 rounded-xl border border-saffron-500/30 bg-sand-50 text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-maroon-950 text-xs mb-1.5">
+                    Meta Phone Number ID (વૈકલ્પિક)
+                  </label>
+                  <input
+                    type="text"
+                    value={settings.whatsappPhoneNumberId || ''}
+                    onChange={(e) => handleChange('whatsappPhoneNumberId', e.target.value)}
+                    className="w-full p-3 rounded-xl border border-saffron-500/30 bg-sand-50 text-sm"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-bold text-maroon-950 text-xs mb-1.5">
+                  Meta WhatsApp Access Token (વૈકલ્પિક - ઓટો રિપ્લાય અને મીડિયા ડાઉનલોડ માટે)
+                </label>
+                <input
+                  type="password"
+                  value={settings.whatsappAccessToken || ''}
+                  onChange={(e) => handleChange('whatsappAccessToken', e.target.value)}
+                  className="w-full p-3 rounded-xl border border-saffron-500/30 bg-sand-50 text-sm"
+                />
+              </div>
+
+              <div className="p-3 rounded-xl bg-sand-100 text-xs text-ink-700">
+                <strong>Webhook URL:</strong>{' '}
+                <code>
+                  {typeof window !== 'undefined'
+                    ? `${window.location.origin}/api/webhooks/whatsapp`
+                    : '/api/webhooks/whatsapp'}
+                </code>
+              </div>
+            </div>
+
+            {/* Built-in WhatsApp Test Simulator */}
+            <div className="bg-emerald-50/70 p-4 rounded-2xl border border-emerald-200 space-y-3">
+              <h3 className="font-bold text-emerald-950 text-sm">
+                WhatsApp બોટ ટેસ્ટ સિમ્યુલેટર (અહીંથી સીધું ટેસ્ટ કરો)
+              </h3>
+              <textarea
+                rows={3}
+                value={simText}
+                onChange={(e) => setSimText(e.target.value)}
+                placeholder="ભજન લખો અને છેલ્લે 'સેવ કરો' અથવા 'પ્રકાશિત કરો' લખો..."
+                className="w-full p-3 rounded-xl border border-emerald-300 bg-white text-sm"
+              />
+              <button
+                type="button"
+                disabled={simRunning}
+                onClick={handleRunWhatsAppSim}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm"
+              >
+                <Send className="w-4 h-4" />
+                <span>{simRunning ? 'મોકલાઈ રહ્યું છે...' : 'ટેસ્ટ WhatsApp મેસેજ મોકલો'}</span>
+              </button>
+              {simReply && (
+                <div className="p-3 rounded-xl bg-white border border-emerald-200 text-sm font-bold text-emerald-900">
+                  બોટ જવાબ: {simReply}
+                </div>
+              )}
             </div>
           </div>
         )}

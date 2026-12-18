@@ -1,33 +1,101 @@
 import React from 'react';
 import { db } from '@/lib/db';
 import Link from 'next/link';
-import { Sparkles, Music, UserCheck, BookOpen, Image as ImageIcon, ArrowRight } from 'lucide-react';
+import { Sparkles, Music, UserCheck, BookOpen, Image as ImageIcon, ArrowRight, Mic } from 'lucide-react';
+import { DraftReviewQueue, DraftReviewItem } from '@/components/admin/DraftReviewQueue';
+
+export const dynamic = 'force-dynamic';
 
 async function getDashboardStats() {
   try {
-    const [bhajansCount, dhunsCount, authorsCount, bioCount, mediaCount] = await Promise.all([
+    const [
+      bhajansCount,
+      dhunsCount,
+      authorsCount,
+      bioCount,
+      mediaCount,
+      recentBhajans,
+      draftBhajans,
+      draftDhuns,
+      draftAartis,
+    ] = await Promise.all([
       db.bhajan.count(),
       db.dhun.count(),
       db.author.count(),
       db.biographySection.count(),
       db.mediaItem.count(),
+      db.bhajan.findMany({
+        take: 5,
+        include: { author: true },
+        orderBy: { createdAt: 'desc' },
+      }),
+      db.bhajan.findMany({
+        where: { status: { not: 'PUBLISHED' } },
+        include: { author: true },
+        orderBy: { createdAt: 'desc' },
+        take: 20,
+      }),
+      db.dhun.findMany({
+        where: { status: { not: 'PUBLISHED' } },
+        include: { author: true },
+        orderBy: { createdAt: 'desc' },
+        take: 20,
+      }),
+      db.aarti.findMany({
+        where: { status: { not: 'PUBLISHED' } },
+        orderBy: { createdAt: 'desc' },
+        take: 20,
+      }),
     ]);
 
-    const recentBhajans = await db.bhajan.findMany({
-      take: 5,
-      include: { author: true },
-      orderBy: { createdAt: 'desc' },
-    });
+    const initialDrafts: DraftReviewItem[] = [
+      ...draftBhajans.map((b) => ({
+        id: b.id,
+        kind: 'bhajan' as const,
+        title: b.title,
+        lyrics: b.lyrics,
+        authorName: b.author?.gujaratiName || b.author?.name || '',
+        audioUrl: b.audioUrl,
+        createdAt: b.createdAt.toISOString(),
+      })),
+      ...draftDhuns.map((d) => ({
+        id: d.id,
+        kind: 'dhun' as const,
+        title: d.title,
+        lyrics: d.lyrics || '',
+        authorName: d.author?.gujaratiName || d.author?.name || '',
+        audioUrl: d.audioUrl,
+        createdAt: d.createdAt.toISOString(),
+      })),
+      ...draftAartis.map((a) => ({
+        id: a.id,
+        kind: 'aarti' as const,
+        title: a.title,
+        lyrics: a.lyrics,
+        authorName: '',
+        audioUrl: null,
+        createdAt: a.createdAt.toISOString(),
+      })),
+    ].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
-    return { bhajansCount, dhunsCount, authorsCount, bioCount, mediaCount, recentBhajans };
+    return { bhajansCount, dhunsCount, authorsCount, bioCount, mediaCount, recentBhajans, initialDrafts };
   } catch (error) {
     console.error('Error loading admin stats:', error);
-    return { bhajansCount: 0, dhunsCount: 0, authorsCount: 0, bioCount: 0, mediaCount: 0, recentBhajans: [] };
+    return {
+      bhajansCount: 0,
+      dhunsCount: 0,
+      authorsCount: 0,
+      bioCount: 0,
+      mediaCount: 0,
+      recentBhajans: [],
+      initialDrafts: [],
+    };
   }
 }
 
 export default async function AdminDashboardPage() {
-  const { bhajansCount, dhunsCount, authorsCount, bioCount, mediaCount, recentBhajans } = await getDashboardStats();
+  const { bhajansCount, dhunsCount, authorsCount, bioCount, mediaCount, recentBhajans, initialDrafts } =
+    await getDashboardStats();
 
   const stats = [
     { label: 'કુલ ભજનો (Bhajans)', count: bhajansCount, href: '/admin/bhajans', icon: Sparkles, color: 'bg-saffron-500' },
@@ -39,10 +107,22 @@ export default async function AdminDashboardPage() {
 
   return (
     <div className="space-y-8 font-gujarati">
-      <div>
-        <h1 className="text-3xl font-extrabold text-ink-900 tracking-tight">એડમિન ડેશબોર્ડ (Overview)</h1>
-        <p className="text-ink-500 text-sm mt-1">શ્યામ સત્સંગ મંડળની સામગ્રીનું વ્યવસ્થાપન કરો.</p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-extrabold text-ink-900 tracking-tight">એડમિન ડેશબોર્ડ (Overview)</h1>
+          <p className="text-ink-500 text-sm mt-1">શ્યામ સત્સંગ મંડળની સામગ્રીનું વ્યવસ્થાપન કરો.</p>
+        </div>
+        <Link
+          href="/dada"
+          className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-saffron-600 hover:bg-saffron-700 text-white font-bold text-sm shadow-sm transition self-start"
+        >
+          <Mic className="w-4 h-4" />
+          <span>દાદા સ્ટુડિયો ખોલો (/dada)</span>
+        </Link>
       </div>
+
+      {/* Family Review Queue for Drafts */}
+      <DraftReviewQueue initialDrafts={initialDrafts} />
 
       {/* Metrics Cards Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">

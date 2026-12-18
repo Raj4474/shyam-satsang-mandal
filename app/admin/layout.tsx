@@ -1,11 +1,12 @@
 import React from 'react';
 import Link from 'next/link';
-import { Shield, Sparkles, Music, UserCheck, BookOpen, Image as ImageIcon, Settings, LayoutDashboard, Globe, Flame } from 'lucide-react';
+import { Shield, Sparkles, Music, UserCheck, BookOpen, Image as ImageIcon, Settings, LayoutDashboard, Globe, Flame, Mic } from 'lucide-react';
 import { AdminGuard } from '@/components/admin/AdminGuard';
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const adminLinks = [
     { name: 'ડેશબોર્ડ', href: '/admin', icon: LayoutDashboard },
+    { name: 'દાદા સ્ટુડિયો', href: '/dada', icon: Mic },
     { name: 'ભજન સંગ્રહ', href: '/admin/bhajans', icon: Sparkles },
     { name: 'ધૂન સંગ્રહ', href: '/admin/dhuns', icon: Music },
     { name: 'આરતી સંગ્રહ', href: '/admin/aartis', icon: Flame },

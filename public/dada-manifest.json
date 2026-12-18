@@ -1,0 +1,21 @@
+{
+  "name": "દાદા સ્ટુડિયો - શ્યામ સત્સંગ મંડળ",
+  "short_name": "દાદા ભજન",
+  "description": "દાદા માટે બોલીને કે ફોટો પાડીને ભજન-ધૂન ઉમેરવાની સરળ સુવિધા",
+  "start_url": "/dada",
+  "display": "standalone",
+  "background_color": "#FDF8F0",
+  "theme_color": "#C2410C",
+  "icons": [
+    {
+      "src": "/logo.jpg",
+      "sizes": "192x192",
+      "type": "image/jpeg"
+    },
+    {
+      "src": "/logo.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg"
+    }
+  ]
+}

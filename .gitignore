@@ -35,6 +35,7 @@ prisma/dev.db-journal
 *.json
 !package.json
 !tsconfig.json
+!public/dada-manifest.json
 *.txt
 *.pdf
 scratch/
